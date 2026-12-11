@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Join in Sadhana Diary</title>
+<style>
+  :root { --bg:#f6f3ee; --card:#fff; --ink:#17150f; --muted:#6f6a60; --line:#e5e0d6; --brand:#d9661e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141210; --card:#1f1c19; --ink:#f0ece6; --muted:#a59f94; --line:#38332d; } }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px;
+         background:var(--bg); color:var(--ink); font:16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .card { width:100%; max-width:420px; background:var(--card); border:1px solid var(--line); border-radius:22px; padding:24px 20px; text-align:center; }
+  h1 { font-size:22px; margin:6px 0 4px; letter-spacing:-0.02em; }
+  p { color:var(--muted); margin:6px 0 0; font-size:14.5px; }
+  .logo { width:56px; height:56px; border-radius:18px; background:#fbe9dc; display:grid; place-items:center; margin:0 auto; font-size:28px; }
+  a.btn, button { display:block; width:100%; margin-top:14px; padding:14px 16px; border-radius:14px; border:0; font:600 16px system-ui, sans-serif; text-decoration:none; cursor:pointer; }
+  .main { background:var(--brand); color:#fff; }
+  .soft { background:transparent; color:var(--ink); border:1px solid var(--line) !important; }
+  .steps { text-align:left; margin-top:18px; font-size:14px; color:var(--muted); }
+  .steps b { color:var(--ink); }
+  .err { color:#c0392b; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">🙏</div>
+  <h1 id="t">Hare Krishna!</h1>
+  <p id="s">Tap the button to open Sadhana Diary. It connects to your preacher by itself.</p>
+  <a class="btn main" id="open" href="#">Open Sadhana Diary</a>
+  <a class="btn soft" id="dl" href="https://github.com/vasudevaghoshdasa-a11y/folk-apps-releases/releases/latest/download/sadhana-diary.apk">Don't have the app? Download it</a>
+  <button class="soft" id="copy">Copy the join code</button>
+  <div class="steps">
+    <b>First time?</b> 1. Download and install the app. 2. Come back to this message and tap the link again.
+    3. Create your account with your WhatsApp number.
+  </div>
+</div>
+<script>
+  // ?c=<join code>  (&b=1 for the Beta test app)
+  var q = new URLSearchParams(location.search);
+  var code = q.get("c") || q.get("join") || "";
+  var beta = q.get("b") === "1";
+  var pkg = beta ? "org.folkdiary.sadhana.beta" : "org.folkdiary.sadhana";
+  var scheme = beta ? "sadhanadiarybeta" : "sadhanadiary";
+  var apk = document.getElementById("dl").href;
+  var deep = scheme + "://join?join=" + encodeURIComponent(code);
+  var intent = "intent://join?join=" + encodeURIComponent(code) + "#Intent;scheme=" + scheme + ";package=" + pkg +
+               ";S.browser_fallback_url=" + encodeURIComponent(apk) + ";end";
+  var android = /android/i.test(navigator.userAgent);
+  var open = document.getElementById("open");
+  if (!code) {
+    document.getElementById("t").textContent = "Link is incomplete";
+    document.getElementById("s").innerHTML = '<span class="err">Ask your preacher to send the link again.</span>';
+    open.style.display = "none"; document.getElementById("copy").style.display = "none";
+  } else {
+    open.href = android ? intent : deep;
+    if (android) setTimeout(function () { location.href = intent; }, 400); // opens the app at once
+    else if (!beta) {
+      /* iPhone / computer: there is no app — use the Sadhana Diary website */
+      var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      open.textContent = "Open Sadhana Diary (website)";
+      document.getElementById("dl").style.display = "none";
+      if (ios) {
+        /* the Home Screen icon keeps its own data: copy the code now, add the icon, paste the code there */
+        document.getElementById("s").textContent = "Tap the button: the join code is copied and Sadhana Diary opens.";
+        document.querySelector(".steps").innerHTML = "<b>On iPhone:</b> 1. Tap the button below the title. 2. In Safari tap Share → <b>Add to Home Screen</b>. " +
+          "3. Open Sadhana Diary from the Home Screen and tap <b>Paste</b>. 4. Create your account with your WhatsApp number.";
+        open.href = "sadhana/";
+        open.onclick = function (e) {
+          e.preventDefault();
+          var go = function () { location.href = "sadhana/"; };
+          if (navigator.clipboard) navigator.clipboard.writeText(code).then(go, go); else go();
+        };
+      } else {
+        document.getElementById("s").textContent = "Tap the button to open the Sadhana Diary website. It connects to your preacher by itself.";
+        document.querySelector(".steps").innerHTML = "<b>First time?</b> Create your account with your WhatsApp number after it opens.";
+        open.href = "sadhana/?join=" + encodeURIComponent(code);
+      }
+    }
+  }
+  document.getElementById("copy").onclick = function () {
+    var done = function () { document.getElementById("copy").textContent = "Copied ✓ — paste it in the app"; };
+    if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, function () { prompt("Copy this join code:", code); });
+    else prompt("Copy this join code:", code);
+  };
+</script>
+</body>
+</html>

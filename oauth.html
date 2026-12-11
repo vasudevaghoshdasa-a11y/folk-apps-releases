@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Back to Folk Diary</title>
+<style>
+  :root { --bg:#f6f3ee; --card:#fff; --ink:#17150f; --muted:#6f6a60; --line:#e5e0d6; --brand:#d9661e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141210; --card:#1f1c19; --ink:#f0ece6; --muted:#a59f94; --line:#38332d; } }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;
+         background:var(--bg); color:var(--ink); font:16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .card { width:100%; max-width:420px; background:var(--card); border:1px solid var(--line); border-radius:22px; padding:24px 20px; text-align:center; }
+  h1 { font-size:21px; margin:6px 0 4px; } p { color:var(--muted); margin:6px 0 0; font-size:14.5px; }
+  a.btn { display:block; margin-top:16px; padding:14px; border-radius:14px; background:var(--brand); color:#fff; font-weight:600; text-decoration:none; }
+  .err { color:#c0392b; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1 id="t">✓ Supabase connected</h1>
+  <p id="s">Going back to Folk Diary… it finishes the setup by itself.</p>
+  <a class="btn" id="back" href="#">Back to Folk Diary</a>
+</div>
+<script>
+  // Supabase sends ?code=…&state=… here; hand them to the Folk Diary app (state "b.…" = the Beta test app).
+  var q = new URLSearchParams(location.search);
+  var code = q.get("code") || "", state = q.get("state") || "", err = q.get("error_description") || q.get("error") || "";
+  var beta = state.indexOf("b.") === 0;
+  var pkg = beta ? "org.folkdiary.preacher.beta" : "org.folkdiary.preacher";
+  var scheme = beta ? "folkdiarybeta" : "folkdiary";
+  var args = "code=" + encodeURIComponent(code) + "&state=" + encodeURIComponent(state) + (err ? "&error=" + encodeURIComponent(err) : "");
+  var intent = "intent://oauth?" + args + "#Intent;scheme=" + scheme + ";package=" + pkg + ";end";
+  var deep = scheme + "://oauth?" + args;
+  var android = /android/i.test(navigator.userAgent);
+  var back = document.getElementById("back");
+  back.href = android ? intent : deep;
+  if (err || !code) {
+    document.getElementById("t").textContent = "Not connected";
+    document.getElementById("s").innerHTML = '<span class="err">' + (err || "Supabase did not send the answer.") + "</span> Go back to Folk Diary and tap Connect again.";
+  }
+  setTimeout(function () { location.href = back.href; }, 300);
+</script>
+</body>
+</html>
