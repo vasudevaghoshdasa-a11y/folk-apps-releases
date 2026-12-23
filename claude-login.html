@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Connect Claude · Folk Diary</title>
+<style>
+  :root { --bg:#f6f3ee; --card:#fff; --ink:#17150f; --muted:#6f6a60; --line:#e5e0d6; --brand:#d9661e; --bad:#c0392b; --ok:#1e8a4c; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141210; --card:#1f1c19; --ink:#f0ece6; --muted:#a59f94; --line:#38332d; } }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px;
+         background:var(--bg); color:var(--ink); font:16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .card { width:100%; max-width:440px; background:var(--card); border:1px solid var(--line); border-radius:22px; padding:24px 20px; }
+  h1 { font-size:21px; margin:0 0 4px; } p { color:var(--muted); margin:6px 0 0; font-size:14.5px; }
+  ol { color:var(--muted); font-size:14px; padding-left:20px; margin:12px 0 0; } li { margin:4px 0; } b { color:var(--ink); }
+  label { display:block; margin-top:18px; font-size:13px; font-weight:600; color:var(--muted); }
+  input { width:100%; margin-top:6px; padding:13px 12px; border-radius:12px; border:1px solid var(--line); background:transparent; color:var(--ink);
+          font:15px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  button { width:100%; margin-top:14px; padding:14px; border:0; border-radius:14px; background:var(--brand); color:#fff; font-weight:600; font-size:16px; cursor:pointer; }
+  button[disabled] { opacity:.6; }
+  .msg { margin-top:12px; font-size:14px; min-height:1.2em; } .err { color:var(--bad); } .ok { color:var(--ok); }
+  .small { font-size:12.5px; margin-top:14px; }
+</style>
+</head>
+<body>
+<form class="card" id="f" autocomplete="off">
+  <h1>Connect Claude</h1>
+  <p>Folk Diary · Sadhana Diary</p>
+  <ol>
+    <li>Open the app → <b>Settings → Connect Claude</b>.</li>
+    <li>Tap <b>Make my Claude code</b> → <b>Copy code</b>.</li>
+    <li>Paste it here and tap <b>Connect</b>.</li>
+  </ol>
+  <label for="k">Your Claude code</label>
+  <input id="k" name="k" placeholder="fk_…" spellcheck="false" autocapitalize="off" required>
+  <button id="go" type="submit">Connect</button>
+  <div class="msg" id="m"></div>
+  <p class="small">Your code goes only to your own Folk Diary database and to Claude. Claude then works as you: it sees and changes only what you can in the app.</p>
+</form>
+<script>
+  var q = new URLSearchParams(location.search);
+  var fn = q.get("fn") || "", ru = q.get("redirect_uri") || "", st = q.get("state") || "", ch = q.get("code_challenge") || "";
+  var m = document.getElementById("m"), go = document.getElementById("go"), k = document.getElementById("k");
+  function say(t, cls) { m.textContent = t; m.className = "msg " + (cls || ""); }
+  // only our own Supabase functions, and only Claude's callback
+  var fnOk = /^https:\/\/[a-z0-9]+\.supabase\.co\/functions\/v1\/claude$/.test(fn);
+  var ruOk = /^https:\/\/([a-z0-9-]+\.)*(claude\.ai|claude\.com|anthropic\.com)\//.test(ru) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(ru);
+  if (!fnOk || !ruOk || !ch) { say("Open this page from Claude: add the connector there and tap Connect.", "err"); go.disabled = true; }
+  document.getElementById("f").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var key = (k.value || "").trim();
+    if (!/^fk_[0-9a-f]{48}$/.test(key)) { say("The code starts with fk_ — copy it again from the app.", "err"); return; }
+    go.disabled = true; say("Checking…");
+    fetch(fn + "/authorize/code", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: key, redirect_uri: ru, state: st, code_challenge: ch }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok || !x.j.redirect) { go.disabled = false; say(x.j.error || "Could not connect.", "err"); return; }
+        say("✓ Connected as " + (x.j.name || "you") + " — going back to Claude…", "ok");
+        location.replace(x.j.redirect);
+      })
+      .catch(function () { go.disabled = false; say("No internet? Try again.", "err"); });
+  });
+</script>
+</body>
+</html>
